@@ -1,5 +1,6 @@
 package com.arun.TRAV.DTO;
 
+import com.arun.TRAV.Users.Customer;
 import com.arun.TRAV.Users.User;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

@@ -2,6 +2,8 @@ package com.arun.TRAV.Service;
 
 import com.arun.TRAV.DTO.TRAVUserDTO;
 import com.arun.TRAV.Exceptions.UserException;
+import com.arun.TRAV.Exceptions.UserExistException;
+import com.arun.TRAV.Repository.UserRepository;
 import com.arun.TRAV.Users.TRAVUser;
 import com.arun.TRAV.Users.User;
 import org.springframework.stereotype.Service;
@@ -10,17 +12,26 @@ import reactor.core.publisher.Mono;
 import java.util.Map;
 
 @Service
-public class CreatUser {
+public class CreateUserService {
+    private final UserRepository userRepository;
+    public CreateUserService(UserRepository userRepository){
+        this.userRepository = userRepository;
+    }
     public Mono<User> createUser(Map<String,String> map) throws UserException {
         try{
             TRAVUser travUser = MapToEntity(map);
-            return Mono.just(travUser);
+            if(isUserExist(travUser.getId())){
+                throw new UserExistException("User Already found! Please sign in");
+            }
+            travUser = userRepository.save(travUser);
+            return Mono.just(EntityToDTO(travUser));
         }
         catch (Exception e){
             throw new UserException(e.getMessage());
         }
     }
-    public TRAVUser DTOToEntity(TRAVUserDTO travUserDTO){
+
+    private  TRAVUser DTOToEntity(TRAVUserDTO travUserDTO){
         return
                 TRAVUser
                         .builder()
@@ -38,7 +49,7 @@ public class CreatUser {
                         .address(travUserDTO.getAddress())
                         .build();
     }
-    public TRAVUserDTO EntityToDTO(TRAVUser travUser){
+    private TRAVUserDTO EntityToDTO(TRAVUser travUser){
         return
                 TRAVUserDTO
                         .builder()
@@ -56,7 +67,7 @@ public class CreatUser {
                         .TRAVCustomerId(travUser.getTRAVCustomerId())
                         .build();
     }
-    public TRAVUser MapToEntity(Map<String,String> map){
+    private TRAVUser MapToEntity(Map<String,String> map){
         Integer id = Integer.parseInt(map.get("id"));
         String name = map.get("name");
         String email = map.get("email");
@@ -84,5 +95,8 @@ public class CreatUser {
                 .TRAVCustomerId(TRAVCustomerId)
                 .createdAt(createdAt)
                 .build();
+    }
+    public Boolean isUserExist(Integer id){
+        return userRepository.existsById(id);
     }
 }
