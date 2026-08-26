@@ -18,17 +18,29 @@ public class CreateUserService {
         this.userRepository = userRepository;
     }
     public Mono<User> createUser(Map<String,String> map) throws UserException {
-        try{
             TRAVUser travUser = MapToEntity(map);
-            if(isUserExist(travUser.getId())){
-                throw new UserExistException("User Already found! Please sign in");
-            }
-            travUser = userRepository.save(travUser);
-            return Mono.just(EntityToDTO(travUser));
-        }
-        catch (Exception e){
-            throw new UserException(e.getMessage());
-        }
+            int travUserId = travUser.getId();
+            return
+                    userRepository
+                            .existsById(travUserId)
+                            .flatMap( userExist -> {
+                                if(userExist) {
+                                    return Mono
+                                            .error(
+                                                    new UserExistException("User Already found! Please sign in")
+                                            );
+                                }
+                                return userRepository.save(travUser);
+
+                            })
+                            .map(this::EntityToDTO)
+                            .onErrorMap(e -> {
+                                if(e instanceof UserExistException){
+                                    return e;
+                                }
+                                return new UserException(e.getMessage());
+                            });
+
     }
 
     private  TRAVUser DTOToEntity(TRAVUserDTO travUserDTO){
@@ -49,7 +61,7 @@ public class CreateUserService {
                         .address(travUserDTO.getAddress())
                         .build();
     }
-    private TRAVUserDTO EntityToDTO(TRAVUser travUser){
+    private User EntityToDTO(TRAVUser travUser){
         return
                 TRAVUserDTO
                         .builder()
@@ -77,7 +89,7 @@ public class CreateUserService {
         String aadharNumber = map.get("aadharNumber");
         String phoneNumber = map.get("phoneNumber");
         String dateOfBirth = map.get("dateOfBirth");
-        Boolean maritalStatus = Boolean.parseBoolean("maritalStatus");
+        Boolean maritalStatus = Boolean.parseBoolean(map.get("maritalStatus"));
         String createdAt = map.get("createdAt");
         String TRAVCustomerId = map.get("TRAVCustomerId");
         return TRAVUser.builder()
@@ -96,7 +108,5 @@ public class CreateUserService {
                 .createdAt(createdAt)
                 .build();
     }
-    public Boolean isUserExist(Integer id){
-        return userRepository.existsById(id);
-    }
+
 }

@@ -5,6 +5,7 @@ import com.arun.TRAV.Exceptions.CustomerException;
 import com.arun.TRAV.Exceptions.CustomerExistException;
 import com.arun.TRAV.Exceptions.UserNotFoundException;
 import com.arun.TRAV.Repository.CustomerRepository;
+import com.arun.TRAV.Repository.UserRepository;
 import com.arun.TRAV.Users.Customer;
 import com.arun.TRAV.Users.TRAVCustomer;
 import com.arun.TRAV.Users.Vehicle;
@@ -17,23 +18,47 @@ import java.util.Map;
 @Service
 public class CreateCustomerService {
     private final CustomerRepository customerRepository;
-    private final CreateUserService createUserService;
-    public CreateCustomerService(CustomerRepository customerRepository, CreateUserService createUserService){
+    private final UserRepository userRepository;
+    public CreateCustomerService(CustomerRepository customerRepository, UserRepository userRepository){
         this.customerRepository = customerRepository;
-        this.createUserService = createUserService;
+        this.userRepository = userRepository;
     }
     public Mono<Customer> createCustomer(Map<String,Object> map) throws UserNotFoundException, CustomerException, CustomerExistException {
-        int travUserId = Integer.parseInt(map.get("travUserId").toString());
-        if(!createUserService.isUserExist(travUserId)){
-            throw new UserNotFoundException();
-        }
         Customer travCustomer = MapToEntity(map);
+        int travUserId = Integer.parseInt(map.get("travUserId").toString());
         String travCustomerId = travCustomer.getTravCustomerId();
-        if(isCustomerExist(travCustomerId)){
-            throw new CustomerExistException(travCustomerId+" already exists! Please sign in");
-        }
-        travCustomer = customerRepository.save(travCustomer);
-        return Mono.just(EntityTODTO(travCustomer));
+        return userRepository
+                .existsById(travUserId)
+                .flatMap( userExist -> {
+                    if(!userExist){
+                        return Mono
+                                .error( new UserNotFoundException());
+                    };
+                    return customerRepository
+                            .existsById(travCustomerId)
+                            .flatMap( customerExist -> {
+                                if(customerExist) {
+                                     return Mono
+                                            .error(
+                                                    new CustomerExistException(travCustomerId + " already registered! Please sign in")
+                                            );
+                                }
+                                return customerRepository.save(travCustomer);
+
+                            }).map(this::EntityTODTO)
+                            .onErrorMap(e -> {
+                                if(e instanceof UserNotFoundException){
+                                    return e;
+                                }
+                                else if(e instanceof CustomerExistException){
+                                    return  e;
+                                }
+                                else{
+                                    return new CustomerException(e.getMessage());
+                                }
+                            });
+                });
+
     }
     private TRAVCustomer MapToEntity(Map<String,Object> travCustomerDetails) throws CustomerException {
         String id = travCustomerDetails.get("travCustomerId").toString();
@@ -49,9 +74,6 @@ public class CreateCustomerService {
                 .travCustomerId(id)
                 .vehicles(listOfVehicles)
                 .build();
-    }
-    public Boolean isCustomerExist(String travCustomerId){
-        return customerRepository.existsById(travCustomerId);
     }
     private Customer EntityTODTO(Customer travCustomer){
         return
