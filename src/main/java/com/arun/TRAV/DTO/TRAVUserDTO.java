@@ -9,11 +9,10 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.springframework.stereotype.Component;
 
-@Component
+
+
 @Data
 @SuperBuilder
-@NoArgsConstructor
-@AllArgsConstructor
 public class TRAVUserDTO extends User {
 
 }
