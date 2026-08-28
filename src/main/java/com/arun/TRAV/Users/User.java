@@ -38,4 +38,8 @@ public abstract class User {
     protected String createdAt;
     @Field(name = "TRAVCustomerId")
     protected String TRAVCustomerId;
+    @Field(name="password")
+    protected String password;
+    @Field(name="role")
+    protected String role;
 }
