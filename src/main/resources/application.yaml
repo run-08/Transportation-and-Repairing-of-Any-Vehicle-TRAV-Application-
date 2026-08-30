@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: AuthServer
+  mongodb:
+    uri: mongodb+srv://Arun:Arunda95%21@cluster0.dxtvtis.mongodb.net/?appName=Cluster0mv
+    database: TRAV-USER-SERVICE
