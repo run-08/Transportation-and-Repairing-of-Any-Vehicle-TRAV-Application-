@@ -6,10 +6,7 @@
     import com.arun.TRAV.Service.CreateUserService;
     import com.arun.TRAV.Users.Customer;
     import com.arun.TRAV.Users.User;
-    import org.springframework.web.bind.annotation.PostMapping;
-    import org.springframework.web.bind.annotation.RequestBody;
-    import org.springframework.web.bind.annotation.RequestMapping;
-    import org.springframework.web.bind.annotation.RestController;
+    import org.springframework.web.bind.annotation.*;
     import reactor.core.publisher.Mono;
 
     import java.util.Map;
@@ -22,6 +19,10 @@
         public UserAPI(CreateUserService createUserService,CreateCustomerService createCustomerService){
             this.createUserService = createUserService;
             this.createCustomerService = createCustomerService;
+        }
+        @GetMapping("/demo")
+        public Mono<String> demo(){
+            return Mono.just("This is demo");
         }
         @PostMapping("/user")
         public Mono<User> createUser(@RequestBody Map<String,String> travUserDetails) throws UserException {
