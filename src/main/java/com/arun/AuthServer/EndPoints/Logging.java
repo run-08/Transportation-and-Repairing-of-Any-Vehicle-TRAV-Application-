@@ -4,6 +4,7 @@ import com.arun.AuthServer.DTO.CustomUserDetailsDTO;
 import com.arun.AuthServer.SecurityConfig.JWTService;
 import org.springframework.security.authentication.ReactiveAuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,7 +37,14 @@ public class Logging {
                 .map(authentication -> {
                     System.out.print(authentication);
 //                    Now call the JWT Service for generating the token,
-                    String token = jwtService.generateToken(email,"USER");
+                    String role = authentication
+                            .getAuthorities()
+                            .stream()
+                            .findFirst()
+                            .map(authority -> authority.getAuthority())
+                            .orElse("ROLE_USER");
+
+                    String token = jwtService.generateToken(email,role);
                     return token;
                 });
     }

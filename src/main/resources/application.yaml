@@ -4,3 +4,12 @@ spring:
   mongodb:
     uri: mongodb+srv://Arun:Arunda95%21@cluster0.dxtvtis.mongodb.net/?appName=Cluster0mv
     database: TRAV-USER-SERVICE
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    lease-renewal-interval-in-seconds: 30
+    lease-expiration-duration-in-seconds: 100
+server:
+  port: 8082
