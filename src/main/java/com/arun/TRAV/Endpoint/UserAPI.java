@@ -1,50 +1,54 @@
-    package com.arun.TRAV.Endpoint;
+ package com.arun.TRAV.Endpoint;
 
-    import com.arun.TRAV.Exceptions.CustomerException;
     import com.arun.TRAV.Exceptions.UserException;
-    import com.arun.TRAV.Service.CreateCustomerService;
-    import com.arun.TRAV.Service.CreateUserService;
-    import com.arun.TRAV.Users.Customer;
+    import com.arun.TRAV.Service.UserService;
     import com.arun.TRAV.Users.User;
     import org.springframework.web.bind.annotation.*;
     import reactor.core.publisher.Mono;
-
     import java.util.Map;
 
     @RestController
-    @RequestMapping("create/")
+    @RequestMapping("user/")
     public class UserAPI {
-        private final CreateUserService createUserService;
-        private final CreateCustomerService createCustomerService;
-        public UserAPI(CreateUserService createUserService,CreateCustomerService createCustomerService){
-            this.createUserService = createUserService;
-            this.createCustomerService = createCustomerService;
+        private final UserService userService;
+        public UserAPI(UserService userService){
+            this.userService = userService;
         }
         @GetMapping("/demo")
         public Mono<String> demo(){
             return Mono.just("This is demo");
         }
-        @PostMapping("/user")
+        @PostMapping("create")
         public Mono<User> createUser(@RequestBody Map<String,String> travUserDetails) throws UserException {
             try{
                 return
-                        createUserService
+                        userService
                                 .createUser(travUserDetails);
             }
             catch (Exception e){
                 throw new UserException(e.getMessage());
             }
         }
-        @PostMapping("/TRAVCustomer")
-        public Mono<Customer> createTRAVCustomer(@RequestBody Map<String,Object> travUserDetails) throws CustomerException {
+        @PutMapping("/update")
+        public Mono<User> updateUser(Map<String,String> travUserDetails) throws UserException {
             try{
                 return
-                        createCustomerService
-                                .createCustomer(travUserDetails);
+                        userService
+                                .updateUser(travUserDetails);
             }
             catch (Exception e){
-                throw new CustomerException(e.getMessage());
+                throw new UserException(e.getMessage());
             }
-
+        }
+        @DeleteMapping("/delete")
+        public Mono<User> deleteUser(Integer id) throws UserException {
+            try{
+                return
+                        userService
+                                .deleteUser(id);
+            }
+            catch (Exception e){
+                throw new UserException(e.getMessage());
+            }
         }
     }

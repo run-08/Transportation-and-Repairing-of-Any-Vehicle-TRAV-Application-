@@ -16,10 +16,10 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-public class CreateCustomerService {
+public class CustomerService {
     private final CustomerRepository customerRepository;
     private final UserRepository userRepository;
-    public CreateCustomerService(CustomerRepository customerRepository, UserRepository userRepository){
+    public CustomerService(CustomerRepository customerRepository, UserRepository userRepository){
         this.customerRepository = customerRepository;
         this.userRepository = userRepository;
     }
@@ -45,18 +45,7 @@ public class CreateCustomerService {
                                 }
                                 return customerRepository.save(travCustomer);
 
-                            }).map(this::EntityTODTO)
-                            .onErrorMap(e -> {
-                                if(e instanceof UserNotFoundException){
-                                    return e;
-                                }
-                                else if(e instanceof CustomerExistException){
-                                    return  e;
-                                }
-                                else{
-                                    return new CustomerException(e.getMessage());
-                                }
-                            });
+                            }).map(this::EntityTODTO);
                 });
 
     }
@@ -81,6 +70,7 @@ public class CreateCustomerService {
                         .builder()
                         .travCustomerId(travCustomer.getTravCustomerId())
                         .vehicles(travCustomer.getVehicles())
+                        .role(travCustomer.getRole())
                         .build();
     }
     private Customer DTOToEntity(TRAVCustomerDTO travCustomerDTO){
@@ -89,6 +79,35 @@ public class CreateCustomerService {
                         .builder()
                         .travCustomerId(travCustomerDTO.getTravCustomerId())
                         .vehicles(travCustomerDTO.getVehicles())
+                        .role(travCustomerDTO.getRole())
                         .build();
+    }
+    public Mono<Customer> updateTravCustomer(List<Vehicle> travCustomerVehicles, String travCustomerId){
+        try{
+            return
+                    customerRepository
+                            .findById(travCustomerId)
+                            .flatMap( travCustomer -> {
+                                travCustomer.setVehicles(travCustomerVehicles);
+                                return customerRepository.save(travCustomer);
+                            })
+                            .map(this::EntityTODTO);
+        }
+        catch (Exception e){
+            return Mono.error(
+                    new CustomerException(e.getMessage())
+            );
+        }
+    }
+    public Mono<Customer> deleteTravCustomer(String id){
+        return
+                customerRepository
+                        .findById(id)
+                        .flatMap( customer -> {
+                            return customerRepository
+                                    .deleteById(id)
+                                    .thenReturn(customer);
+                        })
+                        .map(this::EntityTODTO);
     }
 }

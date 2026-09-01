@@ -24,8 +24,6 @@ public abstract class User {
     protected String address;
     @Field(name = "age")
     protected Integer age;
-    @Field(name = "aadharNumber")
-    protected String aadharNumber;
     @Field(name = "phoneNumber")
     protected String phoneNumber;
     @Field(name = "whatsappNumber")
@@ -36,8 +34,6 @@ public abstract class User {
     protected Boolean maritalStatus;
     @Field(name = "createdAt")
     protected String createdAt;
-    @Field(name = "TRAVCustomerId")
-    protected String TRAVCustomerId;
     @Field(name="password")
     protected String password;
     @Field(name="role")

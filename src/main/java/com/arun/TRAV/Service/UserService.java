@@ -3,6 +3,7 @@ package com.arun.TRAV.Service;
 import com.arun.TRAV.DTO.TRAVUserDTO;
 import com.arun.TRAV.Exceptions.UserException;
 import com.arun.TRAV.Exceptions.UserExistException;
+import com.arun.TRAV.Exceptions.UserNotFoundException;
 import com.arun.TRAV.Repository.UserRepository;
 import com.arun.TRAV.Users.TRAVAuthUser;
 import com.arun.TRAV.Users.TRAVUser;
@@ -14,11 +15,11 @@ import reactor.core.publisher.Mono;
 import java.util.Map;
 
 @Service
-public class CreateUserService {
+public class UserService {
     private final UserRepository userRepository;
     private final AuthUserService authUserService;
     private final PasswordEncoder passwordEncoder;
-    public CreateUserService(UserRepository userRepository, AuthUserService authUserService,PasswordEncoder passwordEncoder){
+    public UserService(UserRepository userRepository, AuthUserService authUserService,PasswordEncoder passwordEncoder){
         this.userRepository = userRepository;
         this.authUserService = authUserService;
         this.passwordEncoder = passwordEncoder;
@@ -45,13 +46,7 @@ public class CreateUserService {
                                                 .flatMap(saved -> userRepository.save(travUser));
 
                             })
-                            .map(this::EntityToDTO)
-                            .onErrorMap(e -> {
-                                if(e instanceof UserExistException){
-                                    return e;
-                                }
-                                return new UserException(e.getMessage());
-                            });
+                            .map(this::EntityToDTO);
 
     }
 
@@ -63,11 +58,9 @@ public class CreateUserService {
                         .email(travUserDTO.getEmail())
                         .phoneNumber(travUserDTO.getPhoneNumber())
                         .age(travUserDTO.getAge())
-                        .aadharNumber(travUserDTO.getAadharNumber())
                         .whatsappNumber(travUserDTO.getWhatsappNumber())
                         .maritalStatus(travUserDTO.getMaritalStatus())
                         .createdAt(travUserDTO.getCreatedAt())
-                        .TRAVCustomerId(travUserDTO.getTRAVCustomerId())
                         .dateOfBirth(travUserDTO.getDateOfBirth())
                         .name(travUserDTO.getName())
                         .address(travUserDTO.getAddress())
@@ -75,7 +68,7 @@ public class CreateUserService {
                         .role("USER")
                         .build();
     }
-    private User EntityToDTO(TRAVUser travUser){
+    private User EntityToDTO(User travUser){
         return
                 TRAVUserDTO
                         .builder()
@@ -84,13 +77,11 @@ public class CreateUserService {
                         .email(travUser.getEmail())
                         .address(travUser.getAddress())
                         .age(travUser.getAge())
-                        .aadharNumber(travUser.getAadharNumber())
                         .phoneNumber(travUser.getPhoneNumber())
                         .whatsappNumber(travUser.getWhatsappNumber())
                         .dateOfBirth(travUser.getDateOfBirth())
                         .maritalStatus(travUser.getMaritalStatus())
                         .createdAt(travUser.getCreatedAt())
-                        .TRAVCustomerId(travUser.getTRAVCustomerId())
                         .role("USER")
                         .build();
     }
@@ -115,12 +106,10 @@ public class CreateUserService {
                 .whatsappNumber(whatsappNumber)
                 .email(email)
                 .phoneNumber(phoneNumber)
-                .aadharNumber(aadharNumber)
                 .address(address)
                 .age(age)
                 .dateOfBirth(dateOfBirth)
                 .maritalStatus(maritalStatus)
-                .TRAVCustomerId(TRAVCustomerId)
                 .createdAt(createdAt)
                 .password(password)
                 .role(role)
@@ -140,5 +129,81 @@ public class CreateUserService {
         String encryptedPassword = passwordEncoder.encode(password);
         travUser.setPassword(encryptedPassword);
     }
+    public Mono<User> updateUser(Map<String,String> updatedTRAVUserDetails){
+        Integer travUserId = Integer.parseInt(updatedTRAVUserDetails.get("id"));
+        return
+                getTRAVUser(travUserId)
+                        .flatMap(travUser ->  {
+                            updatedTRAVUserDetails.forEach((key,value) -> {
+                                if(!key.equals("id")){
+                                    updatedTRAVUserDetails(key,value,travUser);
+                                }
+                            });
+                            return userRepository.save(travUser);
+                        })
+                        .map(this::EntityToDTO);
+    }
+    private Mono<User> getTRAVUser(Integer id){
+        return
 
+                userRepository
+                        .findById(id);
+    }
+    private void updatedTRAVUserDetails(String attributeName, String value, User travUser
+    ){
+        switch (attributeName) {
+            case "name":
+                travUser.setName(value);
+                break;
+
+            case "email":
+                travUser.setEmail(value);
+                break;
+
+            case "address":
+                travUser.setAddress(value);
+                break;
+
+            case "age":
+                travUser.setAge(Integer.parseInt(value));
+                break;
+
+            case "phoneNumber":
+                travUser.setPhoneNumber(value);
+                break;
+
+            case "whatsappNumber":
+                travUser.setWhatsappNumber(value);
+                break;
+
+            case "dateOfBirth":
+                travUser.setDateOfBirth(value);
+                break;
+
+            case "maritalStatus":
+                travUser.setMaritalStatus(Boolean.parseBoolean(value));
+                break;
+
+            case "password":
+                travUser.setPassword(value);
+                break;
+        }
+    }
+    public Mono<User> deleteUser(Integer id){
+        return
+                userRepository
+                        .existsById(id)
+                        .flatMap(exists -> {
+                            if(!exists){
+                                return Mono.error(
+                                        new UserNotFoundException()
+                                );
+                            }
+                            return getTRAVUser(id);
+                        })
+                        .flatMap( user ->
+                            userRepository.deleteById(id).thenReturn(user)
+                        )
+                        .map(this::EntityToDTO);
+    }
 }
