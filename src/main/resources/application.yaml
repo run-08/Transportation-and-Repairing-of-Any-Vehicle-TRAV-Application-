@@ -1,0 +1,30 @@
+  spring:
+    application:
+      name: TRAV-API-GATEWAY
+    security:
+      oauth2:
+        resourceserver:
+          jwt:
+            public-key-location: classpath:keys/public_key.pem
+    cloud:
+      gateway:
+        server:
+          webflux:
+            routes:
+              - id: AUTH-SERVER
+                uri: lb://AuthServer
+                predicates:
+                    - Path=/auth/**
+              - id: TRAV-USER-SERVICE
+                uri: lb://TRAV-USER-SERVICE
+                predicates:
+                  - Path=/customer/**,/user/**
+  eureka:
+    client:
+      register-with-eureka: true
+      fetch-registry: true
+    instance:
+      lease-renewal-interval-in-seconds: 30
+      lease-expiration-duration-in-seconds: 100
+  server:
+    port: 8081
