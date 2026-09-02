@@ -1,15 +1,19 @@
-package com.arun.TRAV.DTO;
+package com.arun.TRAV.Users;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
 
-@Builder
 @Data
+@Document(collection = "AuthCustomer")
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AuthUserDTO  {
+public class TRAVAuthCustomer {
+    @Id
     private String email;
     private String password;
     private String role;

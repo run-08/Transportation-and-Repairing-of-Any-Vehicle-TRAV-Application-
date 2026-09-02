@@ -3,10 +3,12 @@
     import com.arun.TRAV.Exceptions.UserException;
     import com.arun.TRAV.Service.UserService;
     import com.arun.TRAV.Users.User;
+    import lombok.extern.slf4j.Slf4j;
     import org.springframework.web.bind.annotation.*;
     import reactor.core.publisher.Mono;
     import java.util.Map;
 
+    @Slf4j
     @RestController
     @RequestMapping("user/")
     public class UserAPI {
@@ -20,6 +22,7 @@
         }
         @PostMapping("create")
         public Mono<User> createUser(@RequestBody Map<String,String> travUserDetails) throws UserException {
+            log.info("User creating request gotten {}",travUserDetails);
             try{
                 return
                         userService
@@ -41,8 +44,9 @@
             }
         }
         @DeleteMapping("/delete")
-        public Mono<User> deleteUser(Integer id) throws UserException {
+        public Mono<User> deleteUser(@RequestBody Map<String,Integer> idDetails) throws UserException {
             try{
+                Integer id = idDetails.get("id");
                 return
                         userService
                                 .deleteUser(id);

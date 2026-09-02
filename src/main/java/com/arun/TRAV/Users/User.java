@@ -12,7 +12,7 @@ import org.springframework.data.mongodb.core.mapping.Field;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-@Document
+@Document(collection = "user")
 public abstract class User {
     @Id
     protected Integer id;

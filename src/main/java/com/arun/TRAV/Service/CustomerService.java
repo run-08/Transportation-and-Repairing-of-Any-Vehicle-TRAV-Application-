@@ -4,49 +4,57 @@ import com.arun.TRAV.DTO.TRAVCustomerDTO;
 import com.arun.TRAV.Exceptions.CustomerException;
 import com.arun.TRAV.Exceptions.CustomerExistException;
 import com.arun.TRAV.Exceptions.UserNotFoundException;
+import com.arun.TRAV.Repository.AuthCustomerRepository;
 import com.arun.TRAV.Repository.CustomerRepository;
 import com.arun.TRAV.Repository.UserRepository;
 import com.arun.TRAV.Users.Customer;
+import com.arun.TRAV.Users.TRAVAuthCustomer;
 import com.arun.TRAV.Users.TRAVCustomer;
 import com.arun.TRAV.Users.Vehicle;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class CustomerService {
     private final CustomerRepository customerRepository;
     private final UserRepository userRepository;
-    public CustomerService(CustomerRepository customerRepository, UserRepository userRepository){
+    private final AuthCustomerService authCustomerService;
+    private final PasswordEncoder passwordEncoder;
+    public CustomerService(CustomerRepository customerRepository, UserRepository userRepository, AuthCustomerService authCustomerService, PasswordEncoder passwordEncoder){
         this.customerRepository = customerRepository;
         this.userRepository = userRepository;
+        this.authCustomerService = authCustomerService;
+        this.passwordEncoder = passwordEncoder;
     }
     public Mono<Customer> createCustomer(Map<String,Object> map) throws UserNotFoundException, CustomerException, CustomerExistException {
         Customer travCustomer = MapToEntity(map);
-        int travUserId = Integer.parseInt(map.get("travUserId").toString());
         String travCustomerId = travCustomer.getTravCustomerId();
-        return userRepository
-                .existsById(travUserId)
-                .flatMap( userExist -> {
-                    if(!userExist){
-                        return Mono
-                                .error( new UserNotFoundException());
-                    };
-                    return customerRepository
-                            .existsById(travCustomerId)
-                            .flatMap( customerExist -> {
-                                if(customerExist) {
-                                     return Mono
-                                            .error(
-                                                    new CustomerExistException(travCustomerId + " already registered! Please sign in")
-                                            );
-                                }
-                                return customerRepository.save(travCustomer);
+        TRAVAuthCustomer travAuthCustomer = getTravAuthCustomer(travCustomer);
+//        now set the travCustomer password as null,
+        travCustomer.setPassword(null);
+        return
+                customerRepository
+                        .existsById(travCustomerId)
+                        .flatMap(isExist -> {
+                            if(isExist){
+                                return
+                                        Mono
+                                                .error(
+                                                        new CustomerException("Customer with ID: "+(travCustomerId)+" already exists")
+                                                );
+                            }
+                            return
+                                    authCustomerService
+                                            .persistAuthCustomer(travAuthCustomer)
+                                            .flatMap( saved -> customerRepository.save(travCustomer));
 
-                            }).map(this::EntityTODTO);
-                });
+                        });
 
     }
     private TRAVCustomer MapToEntity(Map<String,Object> travCustomerDetails) throws CustomerException {
@@ -54,23 +62,53 @@ public class CustomerService {
         if (id == null || id.isBlank() || id.isEmpty()) {
             throw new CustomerException(id + " invalid!");
         }
-        List<Vehicle> listOfVehicles = (List<Vehicle>) travCustomerDetails.get("vehicles");
-        if (listOfVehicles == null || listOfVehicles.isEmpty()) {
+        List<List<String>> listOfVehiclesDatas = (List<List<String>>) travCustomerDetails.get("vehicles");
+        if (listOfVehiclesDatas == null || listOfVehiclesDatas.isEmpty()) {
             throw new CustomerException("Vehicles is not to be Empty!");
         }
+        List<Vehicle> listOfVehicles = new ArrayList<>();
+        for(List<String> vehicleDetails: listOfVehiclesDatas){
+            if(vehicleDetails == null || vehicleDetails.isEmpty()){
+                throw new CustomerException("Vehicles is not to be Empty!");
+            }
+            listOfVehicles.add(getFormattedVehicles(vehicleDetails));
+        }
+        String password = travCustomerDetails.get("password").toString();
+        Integer age = Integer.parseInt(travCustomerDetails.get("age").toString());
+        String aadhaarNumber = travCustomerDetails.get("aadhaarNumber").toString();
+        String role = travCustomerDetails.get("role").toString();
+        String location = travCustomerDetails.get("location").toString();
+        String experience = travCustomerDetails.get("experience").toString();
+        String name = travCustomerDetails.get("name").toString();
+        String email = travCustomerDetails.get("email").toString();
         return TRAVCustomer
                 .builder()
                 .travCustomerId(id)
                 .vehicles(listOfVehicles)
+                .password(password)
+                .aadhaarNumber(aadhaarNumber)
+                .location(location)
+                .experience(experience)
+                .role(role)
+                .age(age)
+                .email(email)
+                .name(name)
                 .build();
     }
     private Customer EntityTODTO(Customer travCustomer){
         return
                 TRAVCustomerDTO
                         .builder()
+                        .name(travCustomer.getName())
                         .travCustomerId(travCustomer.getTravCustomerId())
                         .vehicles(travCustomer.getVehicles())
                         .role(travCustomer.getRole())
+                        .aadhaarNumber(travCustomer.getAadhaarNumber())
+                        .age(travCustomer.getAge())
+                        .experience(travCustomer.getExperience())
+                        .location(travCustomer.getLocation())
+                        .name(travCustomer.getName())
+                        .email(travCustomer.getEmail())
                         .build();
     }
     private Customer DTOToEntity(TRAVCustomerDTO travCustomerDTO){
@@ -80,15 +118,38 @@ public class CustomerService {
                         .travCustomerId(travCustomerDTO.getTravCustomerId())
                         .vehicles(travCustomerDTO.getVehicles())
                         .role(travCustomerDTO.getRole())
+                        .location(travCustomerDTO.getLocation())
+                        .age(travCustomerDTO.getAge())
+                        .role(travCustomerDTO.getRole())
+                        .experience(travCustomerDTO.getExperience())
+                        .name(travCustomerDTO.getName())
+                        .email(travCustomerDTO.getEmail())
                         .build();
     }
-    public Mono<Customer> updateTravCustomer(List<Vehicle> travCustomerVehicles, String travCustomerId){
+    private TRAVAuthCustomer getTravAuthCustomer(Customer travAuthCustomer){
+        String password = travAuthCustomer.getPassword();
+        String encryptedPassword = passwordEncoder.encode(password);
+        return 
+                TRAVAuthCustomer
+                        .builder()
+                        .email(travAuthCustomer.getEmail())
+                        .password(encryptedPassword)
+                        .role(travAuthCustomer.getRole())
+                        .build();
+    }
+    public Mono<Customer> updateTravCustomer(List<Vehicle> travCustomerVehicles, String travCustomerId,Map<String,String> travCustomerUserDetails){
         try{
             return
                     customerRepository
                             .findById(travCustomerId)
-                            .flatMap( travCustomer -> {
+                            .map( travCustomer -> {
                                 travCustomer.setVehicles(travCustomerVehicles);
+                               return travCustomer;
+                            })
+                            .flatMap( travCustomer -> {
+                                travCustomerUserDetails.forEach((key,value) -> {
+                                    updateTravCustomerDetails(key,value,travCustomer);
+                                });
                                 return customerRepository.save(travCustomer);
                             })
                             .map(this::EntityTODTO);
@@ -97,6 +158,28 @@ public class CustomerService {
             return Mono.error(
                     new CustomerException(e.getMessage())
             );
+        }
+    }
+    private void updateTravCustomerDetails(String attributeName, String value, Customer customer){
+        switch (attributeName){
+            case "name":
+                customer.setName(value);
+                break;
+            case "email":
+                customer.setEmail(value);
+                break;
+            case "age":
+                customer.setAge(Integer.parseInt(value));
+                break;
+            case "location":
+                customer.setLocation(value);
+                break;
+            case "experience":
+                customer.setExperience(value);
+                break;
+            case "aadhaarNumber":
+                customer.setAadhaarNumber(value);
+                break;
         }
     }
     public Mono<Customer> deleteTravCustomer(String id){
@@ -109,5 +192,20 @@ public class CustomerService {
                                     .thenReturn(customer);
                         })
                         .map(this::EntityTODTO);
+    }
+    private Vehicle getFormattedVehicles(List<String> vehicleData){
+        int idx = 0;
+        return
+                Vehicle
+                        .builder()
+                        .carName(vehicleData.get(idx++))
+                        .carModel(vehicleData.get(idx++))
+                        .carBrand(vehicleData.get(idx++))
+                        .purchasedAt(vehicleData.get(idx++))
+                        .registrationNumber(vehicleData.get(idx++))
+                        .fuelType(vehicleData.get(idx++))
+                        .InsuranceNumber(vehicleData.get(idx++))
+                        .rcDocumentNumber(vehicleData.get(idx))
+                        .build();
     }
 }

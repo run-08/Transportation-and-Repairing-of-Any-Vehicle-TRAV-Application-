@@ -15,12 +15,26 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @SuperBuilder
-@Document
+@Document(collection = "customer")
 public abstract class Customer {
     @Id
     protected String travCustomerId;
     @Field(name="vehicles")
     protected List<Vehicle> vehicles;
-    @Id
     protected String role;
+    @Field(name="name")
+    protected String name;
+    @Field(name="email")
+    protected String email;
+    @Field(name="age")
+    protected Integer age;
+    @Field(name="location")
+    protected  String location;
+    @Field(name="experience")
+    protected String experience;
+    @Field(name="aadhaarNumber")
+    protected String aadhaarNumber;
+    @Field(name="password")
+    protected String password;
+
 }
