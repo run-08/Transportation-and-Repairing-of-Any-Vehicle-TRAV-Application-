@@ -12,10 +12,9 @@ import java.util.List;
 
 
 @Data
+@SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-@SuperBuilder
-@Document(collection = "customer")
 public abstract class Customer {
     @Id
     protected String travCustomerId;

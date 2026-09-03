@@ -8,12 +8,14 @@ import com.arun.TRAV.Repository.UserRepository;
 import com.arun.TRAV.Users.TRAVAuthUser;
 import com.arun.TRAV.Users.TRAVUser;
 import com.arun.TRAV.Users.User;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.util.Map;
 
+@Slf4j
 @Service
 public class UserService {
     private final UserRepository userRepository;
@@ -143,7 +145,7 @@ public class UserService {
                         })
                         .map(this::EntityToDTO);
     }
-    private Mono<User> getTRAVUser(Integer id){
+    private Mono<TRAVUser> getTRAVUser(Integer id){
         return
 
                 userRepository
@@ -190,19 +192,14 @@ public class UserService {
         }
     }
     public Mono<User> deleteUser(Integer id){
+        log.info("User delete request gotten at Service!");
         return
                 userRepository
-                        .existsById(id)
-                        .flatMap(exists -> {
-                            if(!exists){
-                                return Mono.error(
-                                        new UserNotFoundException()
-                                );
-                            }
-                            return getTRAVUser(id);
-                        })
-                        .flatMap( user ->
-                            userRepository.deleteById(id).thenReturn(user)
+                        .findById(
+                            id).flatMap( user ->
+//                                now we need to delete the same user in authCustomer too,
+                                authUserService.dropUser(user.getEmail()).flatMap( isDropped ->
+                            userRepository.deleteById(id).thenReturn(user))
                         )
                         .map(this::EntityToDTO);
     }

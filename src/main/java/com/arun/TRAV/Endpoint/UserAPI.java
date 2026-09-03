@@ -45,6 +45,7 @@
         }
         @DeleteMapping("/delete")
         public Mono<User> deleteUser(@RequestBody Map<String,Integer> idDetails) throws UserException {
+            log.info("User delete request has gotten at Endpoint!");
             try{
                 Integer id = idDetails.get("id");
                 return

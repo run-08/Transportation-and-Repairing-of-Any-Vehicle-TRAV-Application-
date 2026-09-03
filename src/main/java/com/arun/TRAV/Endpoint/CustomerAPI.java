@@ -47,8 +47,9 @@ public class CustomerAPI {
         }
     }
     @DeleteMapping("/delete")
-    public Mono<Customer> deleteCustomer(String id) throws CustomerException {
+    public Mono<Customer> deleteCustomer(@RequestBody Map<String,String> idDetails) throws CustomerException {
         try{
+            String id  = idDetails.get("id");
             return
                     customerService
                             .deleteTravCustomer(id);

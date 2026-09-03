@@ -33,7 +33,7 @@ public class CustomerService {
         this.passwordEncoder = passwordEncoder;
     }
     public Mono<Customer> createCustomer(Map<String,Object> map) throws UserNotFoundException, CustomerException, CustomerExistException {
-        Customer travCustomer = MapToEntity(map);
+        TRAVCustomer travCustomer = MapToEntity(map);
         String travCustomerId = travCustomer.getTravCustomerId();
         TRAVAuthCustomer travAuthCustomer = getTravAuthCustomer(travCustomer);
 //        now set the travCustomer password as null,
@@ -186,11 +186,11 @@ public class CustomerService {
         return
                 customerRepository
                         .findById(id)
-                        .flatMap( customer -> {
-                            return customerRepository
-                                    .deleteById(id)
-                                    .thenReturn(customer);
-                        })
+                        .flatMap( customer -> authCustomerService
+                                .dropAuthCustomer(customer.getEmail())
+                                .flatMap(isDropped -> customerRepository
+                                       .deleteById(id)
+                                        .thenReturn(customer)))
                         .map(this::EntityTODTO);
     }
     private Vehicle getFormattedVehicles(List<String> vehicleData){

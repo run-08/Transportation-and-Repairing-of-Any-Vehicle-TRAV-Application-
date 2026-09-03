@@ -1,6 +1,7 @@
 package com.arun.TRAV.Service;
 
 import com.arun.TRAV.Exceptions.AuthCustomerException;
+import com.arun.TRAV.Exceptions.TRAVCustomerNotFoundException;
 import com.arun.TRAV.Repository.AuthCustomerRepository;
 import com.arun.TRAV.Users.TRAVAuthCustomer;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,30 @@ public class AuthCustomerService {
         catch (Exception e){
             return Mono
                     .error(new AuthCustomerException(e.getMessage()));
+        }
+    }
+    public Mono<Boolean> dropAuthCustomer(String email){
+        try{
+            return
+                    authCustomerRepository
+                            .existsById(email)
+                            .flatMap( isExist -> {
+                                if (!isExist) {
+                                    try {
+                                        throw new TRAVCustomerNotFoundException(email + " not founded!");
+                                    } catch (TRAVCustomerNotFoundException e) {
+                                        throw new RuntimeException(e);
+                                    }
+                                }
+                                return authCustomerRepository.deleteById(email).thenReturn(true);
+                            });
+        }
+        catch (Exception e){
+            return
+                    Mono
+                            .error(
+                                    new TRAVCustomerNotFoundException(e.getMessage())
+                            );
         }
     }
 }
