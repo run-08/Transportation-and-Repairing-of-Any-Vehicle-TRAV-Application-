@@ -31,8 +31,6 @@ public abstract class Customer {
     protected  String location;
     @Field(name="experience")
     protected String experience;
-    @Field(name="aadhaarNumber")
-    protected String aadhaarNumber;
     @Field(name="password")
     protected String password;
 

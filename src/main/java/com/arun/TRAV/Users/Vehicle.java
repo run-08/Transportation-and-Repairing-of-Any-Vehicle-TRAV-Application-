@@ -18,6 +18,9 @@ public class Vehicle {
     private String purchasedAt;
     private String registrationNumber;
     private String fuelType;
-    private String InsuranceNumber;
+    private String insuranceNumber;
     private String rcDocumentNumber;
+    private String verificationStatus;
+    private String licenseNumber;
+    private VehicleVerificationStatus vehicleVerificationStatus;
 }

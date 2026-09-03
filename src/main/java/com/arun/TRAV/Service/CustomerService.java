@@ -3,14 +3,12 @@ package com.arun.TRAV.Service;
 import com.arun.TRAV.DTO.TRAVCustomerDTO;
 import com.arun.TRAV.Exceptions.CustomerException;
 import com.arun.TRAV.Exceptions.CustomerExistException;
+import com.arun.TRAV.Exceptions.RegistrationNumberException;
 import com.arun.TRAV.Exceptions.UserNotFoundException;
 import com.arun.TRAV.Repository.AuthCustomerRepository;
 import com.arun.TRAV.Repository.CustomerRepository;
 import com.arun.TRAV.Repository.UserRepository;
-import com.arun.TRAV.Users.Customer;
-import com.arun.TRAV.Users.TRAVAuthCustomer;
-import com.arun.TRAV.Users.TRAVCustomer;
-import com.arun.TRAV.Users.Vehicle;
+import com.arun.TRAV.Users.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
@@ -26,13 +24,15 @@ public class CustomerService {
     private final UserRepository userRepository;
     private final AuthCustomerService authCustomerService;
     private final PasswordEncoder passwordEncoder;
-    public CustomerService(CustomerRepository customerRepository, UserRepository userRepository, AuthCustomerService authCustomerService, PasswordEncoder passwordEncoder){
+    private final VehicleValidationService vehicleValidationService;
+    public CustomerService(CustomerRepository customerRepository, UserRepository userRepository, AuthCustomerService authCustomerService, PasswordEncoder passwordEncoder, VehicleValidationService vehicleValidationService){
         this.customerRepository = customerRepository;
         this.userRepository = userRepository;
         this.authCustomerService = authCustomerService;
         this.passwordEncoder = passwordEncoder;
+        this.vehicleValidationService = vehicleValidationService;
     }
-    public Mono<Customer> createCustomer(Map<String,Object> map) throws UserNotFoundException, CustomerException, CustomerExistException {
+    public Mono<Customer> createCustomer(Map<String,Object> map) throws UserNotFoundException, CustomerException, CustomerExistException, RegistrationNumberException {
         TRAVCustomer travCustomer = MapToEntity(map);
         String travCustomerId = travCustomer.getTravCustomerId();
         TRAVAuthCustomer travAuthCustomer = getTravAuthCustomer(travCustomer);
@@ -57,7 +57,7 @@ public class CustomerService {
                         });
 
     }
-    private TRAVCustomer MapToEntity(Map<String,Object> travCustomerDetails) throws CustomerException {
+    private TRAVCustomer MapToEntity(Map<String,Object> travCustomerDetails) throws CustomerException, RegistrationNumberException {
         String id = travCustomerDetails.get("travCustomerId").toString();
         if (id == null || id.isBlank() || id.isEmpty()) {
             throw new CustomerException(id + " invalid!");
@@ -73,6 +73,7 @@ public class CustomerService {
             }
             listOfVehicles.add(getFormattedVehicles(vehicleDetails));
         }
+        validateVehicle(listOfVehicles);
         String password = travCustomerDetails.get("password").toString();
         Integer age = Integer.parseInt(travCustomerDetails.get("age").toString());
         String aadhaarNumber = travCustomerDetails.get("aadhaarNumber").toString();
@@ -86,7 +87,6 @@ public class CustomerService {
                 .travCustomerId(id)
                 .vehicles(listOfVehicles)
                 .password(password)
-                .aadhaarNumber(aadhaarNumber)
                 .location(location)
                 .experience(experience)
                 .role(role)
@@ -94,6 +94,25 @@ public class CustomerService {
                 .email(email)
                 .name(name)
                 .build();
+    }
+    private boolean validateVehicle(List<Vehicle> vehicleList)  {
+        for(Vehicle vehicle : vehicleList){
+            try {
+                String registrationNumber = vehicle.getRegistrationNumber();
+                String insuranceNumber = vehicle.getInsuranceNumber();
+                String rcDocumentNumber = vehicle.getRcDocumentNumber();
+                String licenseNumber = vehicle.getLicenseNumber();
+                vehicleValidationService.validateRegistrationNumber(registrationNumber);
+                vehicleValidationService.validateInsuranceNumber(insuranceNumber);
+                vehicleValidationService.validateRcDocumentNumber(rcDocumentNumber);
+                vehicleValidationService.validateLicenseNumber(licenseNumber);
+            }
+            catch (Exception e){
+                throw new RuntimeException(e.getMessage());
+            }
+
+        }
+        return true;
     }
     private Customer EntityTODTO(Customer travCustomer){
         return
@@ -103,7 +122,6 @@ public class CustomerService {
                         .travCustomerId(travCustomer.getTravCustomerId())
                         .vehicles(travCustomer.getVehicles())
                         .role(travCustomer.getRole())
-                        .aadhaarNumber(travCustomer.getAadhaarNumber())
                         .age(travCustomer.getAge())
                         .experience(travCustomer.getExperience())
                         .location(travCustomer.getLocation())
@@ -177,9 +195,6 @@ public class CustomerService {
             case "experience":
                 customer.setExperience(value);
                 break;
-            case "aadhaarNumber":
-                customer.setAadhaarNumber(value);
-                break;
         }
     }
     public Mono<Customer> deleteTravCustomer(String id){
@@ -204,8 +219,10 @@ public class CustomerService {
                         .purchasedAt(vehicleData.get(idx++))
                         .registrationNumber(vehicleData.get(idx++))
                         .fuelType(vehicleData.get(idx++))
-                        .InsuranceNumber(vehicleData.get(idx++))
-                        .rcDocumentNumber(vehicleData.get(idx))
+                        .insuranceNumber(vehicleData.get(idx++))
+                        .rcDocumentNumber(vehicleData.get(idx++))
+                        .licenseNumber(vehicleData.get(idx++))
+                        .vehicleVerificationStatus(VehicleVerificationStatus.NOT_VERIFIED)
                         .build();
     }
 }
